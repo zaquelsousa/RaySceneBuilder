@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 #include <limits.h>
+#include <stdbool.h>
 
 #define MAX_OBJECTS 100
 
@@ -23,8 +24,11 @@ typedef struct{
 }SceneObj;
 
 typedef struct {
+    char name[64];
     SceneObj objects[MAX_OBJECTS];
     int objectCount;
 }Scene;
+
+bool InitScene(Scene *scene, const char *name);
 
 #endif

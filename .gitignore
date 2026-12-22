@@ -4,6 +4,7 @@ cJSON.h
 
 # Executables
 scene-builder
+test_runner
 
 # Generated scene data
 scene.json
