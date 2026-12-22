@@ -1,0 +1,9 @@
+# cJSON
+cJSON.c
+cJSON.h
+
+# Executables
+scene-builder
+
+# Generated scene data
+scene.json
