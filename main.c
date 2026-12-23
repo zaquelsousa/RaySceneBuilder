@@ -59,7 +59,6 @@ Matrix GetObjectTransform(SceneObj obj){
 }
 
 void UpdateWorldBounds(SceneObj *obj) {
-
     Matrix transform = GetObjectTransform(*obj);
 
     transform = MatrixMultiply(obj->model.transform, transform);
@@ -150,165 +149,6 @@ void saveData(const Scene *scene){
 
     free(jsonString);
     cJSON_Delete(root);
-}
-
-
-bool jsonToVector3(cJSON *json, Vector3 *vector) {
-    if(!cJSON_IsObject(json)) {
-        return false;
-    }
-
-    cJSON *x = cJSON_GetObjectItemCaseSensitive(json, "x");
-    cJSON *y = cJSON_GetObjectItemCaseSensitive(json, "y");
-    cJSON *z = cJSON_GetObjectItemCaseSensitive(json, "z");
-
-    if (!cJSON_IsNumber(x) ||
-        !cJSON_IsNumber(y) ||
-        !cJSON_IsNumber(z)) {
-        return false;
-    }
-
-    vector->x = (float)x->valuedouble;
-    vector->y = (float)y->valuedouble;
-    vector->z = (float)z->valuedouble;
-
-    return true;
-}
-
-bool loadScene(char *scenePath, Scene *scene){
-    //read the file
-    FILE *file = fopen(scenePath, "rb");
-
-    if (file == NULL) {
-        perror("Could not open scene");
-        return false;
-    }
-
-    fseek(file, 0, SEEK_END);
-    long fileSize = ftell(file);
-    rewind(file);
-
-    char *jsonData = malloc(fileSize + 1);
-
-    if (jsonData == NULL) {
-        fclose(file);
-        return false;
-    }
-
-    size_t bytesRead = fread(jsonData, 1, fileSize, file);
-    jsonData[bytesRead] = '\0';
-
-    fclose(file);
-
-    //parse to json
-    cJSON *root = cJSON_Parse(jsonData);
-
-    if (root == NULL) {
-        printf("JSON parsing failed: %s\n", cJSON_GetErrorPtr());
-        free(jsonData);
-        return false;
-    }
-
-    free(jsonData);
-
-    cJSON *objectsArray = cJSON_GetObjectItemCaseSensitive(
-            root,
-            "objects"
-            );
-
-    if (!cJSON_IsArray(objectsArray)) {
-        printf("Invalid scene format\n");
-        cJSON_Delete(root);
-        return false;
-    }
-
-    //converto to struct sceneOBJ
-    int totalObjects = cJSON_GetArraySize(objectsArray);
-
-    printf("Objects found in JSON: %d\n", totalObjects);
-
-    scene->objectCount = 0;
-
-    for (int i = 0; i < totalObjects && scene->objectCount < MAX_OBJECTS; i++) {
-        printf("\nProcessing object %d\n", i);
-
-        cJSON *item = cJSON_GetArrayItem(objectsArray, i);
-
-        // Get model, position, rotation and scale.
-        cJSON *model = cJSON_GetObjectItemCaseSensitive(item, "model");
-
-        if (!cJSON_IsString(model)) {
-            printf("Invalid model field\n");
-            continue;
-        }
-
-        const char *modelPath = model->valuestring;
-
-        cJSON *position = cJSON_GetObjectItemCaseSensitive(item, "position");
-
-        if(!cJSON_IsObject(position)){
-            printf("Invalid position field\n");
-            continue;
-        }
-        
-        Vector3 positionVec;
-        if(!jsonToVector3(position, &positionVec)){
-            printf("Could not parse position\n");
-            continue;
-        }
-
-        cJSON *scale = cJSON_GetObjectItemCaseSensitive(item, "scale");
-
-        if(!cJSON_IsObject(scale)){
-            printf("Invalid scale field");
-            continue;
-        }
-        
-        Vector3 scaleVec;
-        if(!jsonToVector3(scale, &scaleVec)){
-            printf("Could not parse scale");
-            continue;
-        }
-        
-        cJSON *rotation = cJSON_GetObjectItemCaseSensitive(item, "rotation");
-
-        if(!cJSON_IsObject(rotation)){ 
-            printf("Invalid rotation field");
-            continue;
-        }
-        
-        Vector3 rotationVec;
-        if(!jsonToVector3(rotation, &rotationVec)){
-            printf("Could not parse rotation");
-            continue;
-        }
-
-        //populate the scene
-        SceneObj *obj = &scene->objects[scene->objectCount];
-
-        obj->model = LoadModel(modelPath);
-        strncpy(obj->modelPath, modelPath, sizeof(obj->modelPath) - 1);
-        obj->modelPath[sizeof(obj->modelPath) - 1] = '\0';
-
-        if (obj->model.meshCount == 0) {
-            printf("Failed to load model: %s\n", modelPath);
-            continue;
-        }
-
-        obj->position = positionVec;
-        obj->rotation = rotationVec;
-        obj->scale = scaleVec;
-
-        obj->selected = false;
-        obj->localBounds = GetModelBoundingBox(obj->model);
-
-        UpdateWorldBounds(obj);
-
-        scene->objectCount++;
-    }
-    
-    cJSON_Delete(root);
-    return scene->objectCount > 0;
 }
 
 //gizmo for when select a model
@@ -527,7 +367,7 @@ int main(void){
         };
 
         if (GuiButton(loadButton, "#159# Load Scene")) {
-            if (loadScene("./scene.json", &scene)) {
+            if(LoadScene("./scene.json", &scene)) {
                 selectedObject = -1;
                 printf("Scene loaded: %d objects\n", scene.objectCount);
             } else {

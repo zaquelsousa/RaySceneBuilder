@@ -30,6 +30,7 @@ typedef struct {
 }Scene;
 
 bool InitScene(Scene *scene, const char *name);
+void UpdateWorldBounds(SceneObj *obj);
 bool LoadScene(char *scenePath, Scene *scene);
 
 #endif

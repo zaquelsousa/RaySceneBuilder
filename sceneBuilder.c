@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <raymath.h>
 
 bool InitScene(Scene *scene, const char *name){
     if(scene == NULL){
@@ -158,13 +159,12 @@ bool LoadScene(char *scenePath, Scene *scene){
         obj->selected = false;
         obj->localBounds = GetModelBoundingBox(obj->model);
 
-        UpdateWorldBounds(obj);
+        //UpdateWorldBounds(obj);
         
         scene->objectCount++;
     }
 
     cJSON_Delete(root);
     return scene->objectCount > 0;
-
 }
 

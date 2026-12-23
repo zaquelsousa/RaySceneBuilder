@@ -9,7 +9,7 @@ TEST = test_runner
 
 #TARGET = scene-builder
 SRC = main.c cJSON.c camera.c sceneBuilder.c
-TEST_SRC = tests/*.c sceneBuilder.c
+TEST_SRC = tests/*.c sceneBuilder.c cJSON.c
 
 all: $(APP)
 
