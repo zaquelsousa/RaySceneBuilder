@@ -30,5 +30,6 @@ typedef struct {
 }Scene;
 
 bool InitScene(Scene *scene, const char *name);
+bool LoadScene(char *scenePath, Scene *scene);
 
 #endif

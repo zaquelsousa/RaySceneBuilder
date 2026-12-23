@@ -308,7 +308,7 @@ bool loadScene(char *scenePath, Scene *scene){
     }
     
     cJSON_Delete(root);
-    return scene->objectCount > 0;;
+    return scene->objectCount > 0;
 }
 
 //gizmo for when select a model

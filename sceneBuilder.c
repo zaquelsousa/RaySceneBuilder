@@ -20,3 +20,8 @@ bool InitScene(Scene *scene, const char *name){
 
     return true;
 }
+
+bool LoadScene(char *scenePath, Scene *scene){
+    
+}
+
