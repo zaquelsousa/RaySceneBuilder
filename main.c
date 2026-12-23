@@ -8,37 +8,12 @@
 #include <stdio.h>
 #include <limits.h>
 #include "cJSON.h"
-
+#include "sceneBuilder.h"
 #define RAYGUI_IMPLEMENTATION
 #include "raygui.h"
 
-
-#define MAX_OBJECTS 100
-
-typedef struct{
-    char modelPath[PATH_MAX];
-    Model model;
-
-    Vector3 position;
-    Vector3 rotation;
-    Vector3 scale;
-
-    BoundingBox localBounds;
-    BoundingBox worldBounds;
-
-    bool selected;
-}SceneObj;
-
-SceneObj objects[MAX_OBJECTS] = {0};
-
-int objectCount = 0;
 int selectedObject = -1;
 char selectedPath[PATH_MAX] = "";
-
-typedef struct {
-    SceneObj objects[MAX_OBJECTS];
-    int objectCount;
-}Scene;
 
 void OpenFilePicker(void){
     nfdfilteritem_t filters[1] = {"3D Models", "obj,gltf,glb,fbx"};
@@ -401,7 +376,13 @@ int main(void){
     SceneCamera camera = {0};
     InitSceneCamera(&camera);
 
-    Scene scene = {0};
+    Scene scene;
+    if(!InitScene(&scene, "bedroom")){
+        //I need to handle this propetlly
+        CloseWindow();
+        NFD_Quit();
+        return 1;
+    }
 
     SetTargetFPS(60);
     Rectangle inspectorRect = {
@@ -503,7 +484,7 @@ int main(void){
         if (GuiButton(importModelButton, "#159# import model")) {
             OpenFilePicker();
 
-            if (selectedPath[0] != '\0' && objectCount < MAX_OBJECTS) {
+            if (selectedPath[0] != '\0' && scene.objectCount < MAX_OBJECTS) {
                 SceneObj *obj = &scene.objects[scene.objectCount];
 
                 obj->model = LoadModel(selectedPath);
@@ -555,7 +536,7 @@ int main(void){
         }
 
         if (selectedObject >= 0) {
-            SceneObj *obj = &objects[selectedObject];
+            SceneObj *obj = &scene.objects[selectedObject];
 
             GuiPanel(inspectorRect, "Object Inspector");
 
