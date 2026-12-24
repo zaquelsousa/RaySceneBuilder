@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <limits.h>
+#include <string.h>
 #include "cJSON.h"
 #include "sceneBuilder.h"
 #define RAYGUI_IMPLEMENTATION
@@ -115,6 +116,10 @@ void saveData(const Scene *scene){
         const SceneObj *obj = &scene->objects[i];
 
         cJSON *object = cJSON_CreateObject();
+
+        cJSON_AddStringToObject(
+            object, "name", obj->name
+        );
 
         cJSON_AddStringToObject(
             object, "model", obj->modelPath
@@ -231,6 +236,15 @@ int main(void){
         .width = 320,
         .height = screenHeight
     };
+
+    //to get th ename
+    bool showNameDialog = false;
+    bool editName = true;
+
+    char objectName[64] = {0};
+    char pendingModelPath[PATH_MAX] = {0};
+
+    char friends[80];
     while (!WindowShouldClose()){
         // Update
         if (IsCursorHidden()) UpdateSceneCamera(&camera);
@@ -253,7 +267,7 @@ int main(void){
                 Ray ray = GetScreenToWorldRay(mouse, camera.camera);
                 selectedObject = -1;
 
-                for (int i = 0; i < scene.objectCount; i++) {
+                for(int i = 0; i < scene.objectCount; i++) {
                     RayCollision hit = GetRayCollisionBox(
                             ray,
                             scene.objects[i].worldBounds
@@ -264,8 +278,11 @@ int main(void){
                     }
                 }
             }
-        }
 
+            
+        }
+        
+        
         
         //update rotation for the AABB
         for (int i = 0; i < scene.objectCount; i++) {
@@ -324,6 +341,7 @@ int main(void){
         if (GuiButton(importModelButton, "#159# import model")) {
             OpenFilePicker();
 
+            /*
             if (selectedPath[0] != '\0' && scene.objectCount < MAX_OBJECTS) {
                 SceneObj *obj = &scene.objects[scene.objectCount];
 
@@ -344,8 +362,58 @@ int main(void){
                     UnloadModel(obj->model);
                     printf("Failed to load model\n");
                 }
+            }*/
+
+            if(selectedPath[0] != '\0'){
+                snprintf(pendingModelPath, sizeof(pendingModelPath), "%s", selectedPath);
+
+                selectedPath[0] = '\0';//clean the selected path
+                
+                objectName[0] = '\0';
+                showNameDialog = true;
             }
 
+        }
+        
+        //TODO mostrar msg de sucesso e falha ne tipo aquieles balao de 5s
+        if(showNameDialog){
+            GuiTextBox(
+                    (Rectangle){400, 300, 300, 30},
+                    objectName,
+                    sizeof(objectName),
+                    editName
+                    );
+
+            if (GuiButton((Rectangle){400, 350, 100, 30}, "Import")) {
+                // Load model and assign objectName here.
+                    SceneObj *obj = &scene.objects[scene.objectCount];
+
+                    obj->model = LoadModel(pendingModelPath);
+                    snprintf(obj->modelPath, sizeof(obj->modelPath), "%s", pendingModelPath);
+
+                    if (obj->model.meshCount > 0) {
+                        snprintf(obj->name, sizeof(obj->name), "%s", objectName);
+                        obj->position = (Vector3){0, 0, 0};
+                        obj->scale = (Vector3){0.02f, 0.02f, 0.02f};
+                        obj->rotation = (Vector3){0, 0, 0};
+                        obj->selected = false;
+
+                        obj->localBounds = GetModelBoundingBox(obj->model);
+                        UpdateWorldBounds(obj);
+
+                        scene.objectCount++;
+                    } else {
+                        UnloadModel(obj->model);
+                        printf("Failed to load model\n");
+                    }
+
+                    showNameDialog = false;
+            }
+            
+
+            if (GuiButton((Rectangle){520, 350, 100, 30}, "Cancel")) {
+                showNameDialog = false;
+            }
         }
 
         Rectangle saveButton = {
@@ -378,7 +446,7 @@ int main(void){
         if (selectedObject >= 0) {
             SceneObj *obj = &scene.objects[selectedObject];
 
-            GuiPanel(inspectorRect, "Object Inspector");
+            GuiPanel(inspectorRect, obj->name);
 
             int x = inspectorRect.x + 15;
             int width = inspectorRect.width - 30;
@@ -472,12 +540,6 @@ int main(void){
         }
 
 
-
-        if (selectedObject >= 0) {
-            DrawText("MODEL SELECTED",
-                    GetScreenWidth() - 110, 10, 10, YELLOW);
-        }
-        DrawText(selectedPath, 20, 100, 20, YELLOW);
         DrawFPS(10, 10);
 
         EndDrawing();

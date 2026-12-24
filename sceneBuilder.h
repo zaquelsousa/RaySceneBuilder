@@ -10,6 +10,8 @@
 //here goig to have a problem on future, ENCAPSULATRION
 //so on future I might do some gets and sets, BUT NOT NOW
 typedef struct{
+    char name[64];
+
     char modelPath[PATH_MAX];
     Model model;
 
@@ -33,4 +35,5 @@ bool InitScene(Scene *scene, const char *name);
 void UpdateWorldBounds(SceneObj *obj);
 bool LoadScene(char *scenePath, Scene *scene);
 
+SceneObj *GetObjectByName(Scene *scene, const char *name);
 #endif

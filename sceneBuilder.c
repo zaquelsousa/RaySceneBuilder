@@ -99,6 +99,12 @@ bool LoadScene(char *scenePath, Scene *scene){
         cJSON *item = cJSON_GetArrayItem(objectsArr, i);
 
         //lets get now model, pos, scale, rotation... everything
+        cJSON *name = cJSON_GetObjectItemCaseSensitive(item, "name");
+        if (!cJSON_IsString(name)) {
+            return false;
+        }
+        const char *modelName = name->valuestring;
+
         cJSON *model = cJSON_GetObjectItemCaseSensitive(item, "model");
 
         if (!cJSON_IsString(model)) {
@@ -143,6 +149,8 @@ bool LoadScene(char *scenePath, Scene *scene){
         //population the scene
         SceneObj *obj = &scene->objects[scene->objectCount];
 
+        strncpy(obj->name, modelName, sizeof(obj->name) - 1);
+        
         strncpy(obj->modelPath, modelPath, sizeof(obj->modelPath) - 1);
         obj->modelPath[sizeof(obj->modelPath) - 1] = '\0';
 
@@ -168,3 +176,14 @@ bool LoadScene(char *scenePath, Scene *scene){
     return scene->objectCount > 0;
 }
 
+SceneObj *GetObjectByName(Scene *scene, const char *name){
+    
+    //a perfect O(n) kkkkkkk
+    for(int i = 0; i < scene->objectCount; i++){
+        if(strcmp(scene->objects[i].name, name) == 0){
+            return &scene->objects[i];
+        }
+    }
+
+    return false;
+}
